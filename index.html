@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Copilot</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Zilla+Slab:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1EE; --sheet:#FBFCFA; --ink:#1C2733; --muted:#5A6672; --rule:#D3D9D4;
+  --teal:#1F4E4A; --teal-2:#2C6B65; --stamp:#2B3A9B; --stamp-soft:#E6E9F8;
+  --red:#B3261E; --red-soft:#FBE9E7; --amber:#8A5A00; --amber-soft:#FFF1D0; --green:#1E6B3A; --green-soft:#E3F2E7;
+  --slab:'Zilla Slab',Rockwell,'Roboto Slab',Georgia,serif;
+  --sans:'Atkinson Hyperlegible','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--stamp);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:var(--slab);font-weight:600;line-height:1.2;margin:0}
+h1{font-size:1.75rem} h2{font-size:1.25rem;margin-bottom:.5rem} h3{font-size:1.05rem;margin-bottom:.25rem}
+p{margin:.25rem 0 .75rem;max-width:68ch}
+small,.small{font-size:.875rem} .muted{color:var(--muted)}
+
+.app{display:grid;grid-template-columns:300px 1fr;min-height:100vh}
+aside{background:var(--teal);color:#EAF1EF;padding:1.25rem 1rem;display:flex;flex-direction:column;gap:1rem;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-family:var(--slab);font-size:1.35rem;font-weight:600;padding:0 .25rem}
+.side-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+#claims{display:flex;flex-direction:column;gap:.25rem;flex:1}
+.claim-item{display:grid;gap:.1rem;text-align:left;background:transparent;border:0;border-left:4px solid transparent;color:inherit;padding:.6rem .75rem;border-radius:0 6px 6px 0;cursor:pointer}
+.claim-item:hover{background:rgba(255,255,255,.08)}
+.claim-item.on{background:var(--sheet);color:var(--ink);border-left-color:var(--stamp)}
+.ci-title{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-meta{display:flex;align-items:center;gap:.4rem;font-size:.875rem;opacity:.9}
+.ci-ready{font-size:.8125rem;opacity:.75}
+.dot{width:.6rem;height:.6rem;border-radius:50%;display:inline-block}
+.dot.red{background:#FF7B6E} .dot.amber{background:#FFC24D}
+.claim-item.on .dot.red{background:var(--red)} .claim-item.on .dot.amber{background:#D98E00}
+.aimode{font-size:.8125rem;opacity:.85;border-top:1px solid rgba(255,255,255,.2);padding-top:.75rem}
+
+main{padding:1.5rem clamp(1rem,3vw,2.5rem) 4rem;min-width:0}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;max-width:980px;margin:0 auto;padding:1.5rem clamp(1rem,3vw,2rem) 2rem}
+.head{display:flex;gap:1rem;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:1rem}
+.head .sub{color:var(--muted);display:flex;gap:1rem;flex-wrap:wrap;margin-top:.35rem}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:4px;padding:.05rem .5rem;font-weight:700;font-size:.875rem;transform:rotate(-1.5deg)}
+.chip.settled{color:var(--green);border-color:var(--green)} .chip.rejected{color:var(--red);border-color:var(--red)}
+.tabs{display:flex;gap:.25rem;flex-wrap:wrap;margin:1rem 0 1.25rem;border-bottom:1px solid var(--rule)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:.5rem .8rem;cursor:pointer;color:var(--muted);font-weight:700}
+.tab:hover{color:var(--ink)} .tab[aria-selected=true]{color:var(--stamp);border-bottom-color:var(--stamp)}
+
+.btn{background:var(--stamp);color:#fff;border:2px solid var(--stamp);border-radius:6px;padding:.45rem .95rem;font-weight:700;cursor:pointer}
+.btn:hover{background:#222F80;border-color:#222F80}
+.btn.ghost{background:transparent;color:var(--stamp)} .btn.ghost:hover{background:var(--stamp-soft)}
+aside .btn.ghost{color:#EAF1EF;border-color:rgba(255,255,255,.5)} aside .btn.ghost:hover{background:rgba(255,255,255,.1)}
+aside .btn:not(.ghost){background:#fff;color:var(--teal);border-color:#fff}
+.btn.danger{background:transparent;color:var(--red);border-color:var(--red)} .btn.danger:hover{background:var(--red-soft)}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+section.block{margin-top:1.75rem} #tabbody>section.block:first-child{margin-top:0}
+
+/* next step */
+.next{border-left:6px solid var(--stamp);background:var(--stamp-soft);padding:1rem 1.25rem;border-radius:0 8px 8px 0}
+.next.wait{border-left-color:var(--teal-2);background:var(--green-soft)}
+.next .why{color:#33405A;margin-bottom:.75rem}
+
+/* alerts */
+.alerts{display:grid;gap:.5rem;padding:0;margin:0;list-style:none}
+.alert{padding:.6rem .9rem;border-left:4px solid var(--rule);background:#F2F4F2;border-radius:0 6px 6px 0}
+.alert.critical{border-left-color:var(--red);background:var(--red-soft)}
+.alert.warn{border-left-color:#D98E00;background:var(--amber-soft)}
+.alert b{display:block} .alert span{display:block;max-width:70ch}
+
+/* the clock ruler */
+.ruler-wrap{padding:2.2rem .5rem 1.6rem}
+.ruler{position:relative;height:30px;border:2px solid var(--ink);border-radius:3px;
+  background-image:linear-gradient(to right,transparent calc(100% - 1px),#9AA5A0 0);background-size:calc(100% / var(--n)) 100%}
+.ruler .fill{position:absolute;inset:0 auto 0 0;width:var(--elapsed);background:rgba(44,107,101,.35)}
+.ruler .over{position:absolute;top:0;bottom:0;left:var(--due);width:calc(var(--elapsed) - var(--due));background:repeating-linear-gradient(135deg,rgba(179,38,30,.55) 0 6px,rgba(179,38,30,.25) 6px 12px)}
+.ruler .flag{position:absolute;top:-1.9rem;left:var(--elapsed);transform:translateX(-50%);background:var(--ink);color:#fff;font-size:.8125rem;font-weight:700;padding:.05rem .5rem;border-radius:3px;white-space:nowrap}
+.ruler .flag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.ruler .duemark{position:absolute;top:-6px;bottom:-6px;left:var(--due);border-left:3px solid var(--red)}
+.ruler .duelabel{position:absolute;top:calc(100% + 10px);left:var(--due);transform:translateX(-50%);font-size:.8125rem;color:var(--red);font-weight:700;white-space:nowrap}
+.ruler .duelabel.end{transform:translateX(-100%);text-align:right}
+.ruler .flag.near-start{transform:none}
+.ruler .startlabel{position:absolute;top:calc(100% + 10px);left:0;font-size:.8125rem;color:var(--muted)}
+
+/* readiness */
+.ready{display:flex;gap:1.25rem;align-items:center;flex-wrap:wrap}
+.score{font-family:var(--slab);font-size:3rem;line-height:1;color:var(--teal)}
+.score small{font-size:1.1rem;color:var(--muted)}
+.bar{height:10px;background:var(--rule);border-radius:5px;overflow:hidden;width:min(320px,100%)}
+.bar i{display:block;height:100%;background:var(--teal-2)}
+.blockers{margin:.5rem 0 0;padding-left:1.2rem} .blockers li{margin:.15rem 0}
+
+/* lists, checklist */
+.list{list-style:none;padding:0;margin:0;border-top:1px solid var(--rule)}
+.list li{display:flex;gap:.9rem;justify-content:space-between;align-items:center;padding:.65rem 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.list .main{flex:1;min-width:220px}
+.state{font-weight:700;font-size:.875rem;padding:.05rem .5rem;border-radius:4px;border:1.5px solid}
+.state.ok{color:var(--green);border-color:var(--green);background:var(--green-soft)}
+.state.miss{color:var(--red);border-color:var(--red);background:var(--red-soft)}
+.state.opt{color:var(--muted);border-color:var(--rule)}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filebtn:focus-within{outline:3px solid var(--stamp);outline-offset:2px}
+
+/* form */
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.9rem 1.25rem}
+label.f{display:grid;gap:.2rem;font-weight:700;font-size:.9375rem;align-content:start}
+label.f .req{font-weight:400;color:var(--muted);font-size:.8125rem}
+#letterBody{min-height:28rem}
+input[type=text],input[type=date],input[type=email],input[type=number],select,textarea{border:1.5px solid #9AA5A0;border-radius:6px;padding:.45rem .6rem;background:#fff;width:100%;font-weight:400}
+input.bad{border-color:var(--red)} .issue{color:var(--red);font-weight:400;font-size:.875rem}
+textarea{min-height:11rem;line-height:1.5}
+select{max-width:100%}
+.mm{border-left:4px solid #D98E00;background:var(--amber-soft);padding:.6rem .9rem;margin:.5rem 0;border-radius:0 6px 6px 0}
+.mm.high{border-left-color:var(--red);background:var(--red-soft)}
+.mm ul{margin:.25rem 0 .5rem;padding-left:1.2rem}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0 0 0 1.1rem;border-left:3px solid var(--rule)}
+.tl li{position:relative;padding:.25rem 0 1rem .9rem}
+.tl li::before{content:"";position:absolute;left:-1.62rem;top:.6rem;width:.75rem;height:.75rem;border-radius:50%;background:var(--sheet);border:3px solid var(--teal-2)}
+.tl li.you::before{border-color:var(--stamp)} .tl li.bad::before{border-color:var(--red)}
+.tl .when{font-size:.875rem;color:var(--muted)}
+
+/* coverage */
+.verdict{display:inline-block;font-family:var(--slab);font-weight:600;font-size:1.15rem;border:2px solid;padding:.1rem .7rem;border-radius:4px;transform:rotate(-1deg);margin-bottom:.5rem}
+.verdict.likely_covered{color:var(--green)} .verdict.unclear{color:var(--amber)} .verdict.likely_excluded{color:var(--red)}
+.facts p{margin:.2rem 0}
+.answer{white-space:pre-wrap;background:#F2F4F2;border-radius:6px;padding:.75rem 1rem;max-width:72ch}
+.note{font-size:.875rem;color:var(--muted);max-width:70ch}
+
+dialog{border:1px solid var(--rule);border-radius:10px;padding:1.25rem 1.5rem;width:min(560px,92vw);background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:rgba(20,35,34,.5)}
+dialog form{display:grid;gap:.8rem}
+#toast{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1.1rem;border-radius:6px;max-width:92vw;z-index:20;display:none}
+#toast.err{background:var(--red)}
+.empty{max-width:560px;margin:12vh auto;text-align:left}
+
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto}
+  #claims{flex-direction:row;overflow:auto;flex:none}
+  .claim-item{min-width:220px;border-left:0;border-bottom:4px solid transparent;border-radius:6px 6px 0 0}
+  .claim-item.on{border-bottom-color:var(--stamp)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">Claim Copilot</div>
+    <div class="side-actions">
+      <button class="btn" data-action="new">New claim</button>
+      <button class="btn ghost" data-action="demo">Try a demo claim</button>
+    </div>
+    <nav id="claims" aria-label="Your claims"></nav>
+    <div class="aimode" id="aimode"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<dialog id="newDialog" aria-labelledby="newTitle">
+  <form id="newForm" method="dialog">
+    <h2 id="newTitle">New claim</h2>
+    <label class="f">Short title<input type="text" name="title" required placeholder="Dad's knee surgery, City Hospital"></label>
+    <label class="f">Type of claim
+      <select name="claim_type">
+        <option value="reimbursement">Reimbursement (I paid, now claiming back)</option>
+        <option value="cashless">Cashless (hospital bills the insurer)</option>
+      </select>
+    </label>
+    <label class="f">Insurer<input type="text" name="insurer_name" placeholder="Name of the insurance company"></label>
+    <label class="f">Insurer's claims email<input type="email" name="insurer_email" placeholder="Optional. Used to open your email app."></label>
+    <label class="f">Policy number<input type="text" name="policy_number"></label>
+    <label class="f">Amount claimed in rupees<input type="number" name="amount_claimed" min="0" step="1"></label>
+    <label class="f">What happened<textarea name="incident_summary" style="min-height:5rem" placeholder="Hospital, illness or accident, treatment, any surgery with implants. This decides which documents you need."></textarea></label>
+    <div class="row"><button class="btn" type="submit">Create claim</button><button class="btn ghost" type="button" data-action="closeNew">Cancel</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const state = {meta: null, claims: [], id: null, ov: null, tab: 'overview', letter: null, letterKind: null, ask: null, busy: false};
+const TABS = [['overview','Overview'],['documents','Documents'],['policy','Policy'],['form','Claim form'],['tracker','Tracker'],['letters','Letters']];
+
+const fmtDate = iso => {
+  if (!iso) return '';
+  const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso);
+  return isNaN(d) ? iso : d.toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'});
+};
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+let toastTimer;
+function toast(msg, err = false) {
+  const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', err ? 7000 : 3500);
+}
+
+async function api(path, {method = 'GET', body, form, raw} = {}) {
+  const opts = {method, headers: {}};
+  if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  if (form) opts.body = form;
+  const res = await fetch(path, opts);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const j = await res.json(); detail = Array.isArray(j.detail) ? j.detail.map(d => d.msg).join('; ') : (j.detail || detail); } catch (_) {}
+    throw new Error(detail);
+  }
+  if (raw) return res;
+  return res.status === 204 ? null : res.json();
+}
+
+async function run(fn) {
+  if (state.busy) return;
+  state.busy = true; document.body.style.cursor = 'progress';
+  try { await fn(); } catch (e) { toast(e.message || String(e), true); }
+  finally { state.busy = false; document.body.style.cursor = ''; }
+}
+
+/* ---------------------------------------------------------------- data */
+async function loadClaims() { state.claims = await api('/api/claims'); renderSidebar(); }
+async function selectClaim(id, tab) {
+  state.id = id; state.letter = null; state.ask = null;
+  state.ov = await api(`/api/claims/${id}`);
+  if (tab) state.tab = tab;
+  renderSidebar(); renderMain();
+}
+async function setOverview(ov) { state.ov = ov; await loadClaims(); renderMain(); }
+
+/* ---------------------------------------------------------------- render */
+function renderSidebar() {
+  $('#claims').innerHTML = state.claims.map(c => `
+    <button class="claim-item ${c.id === state.id ? 'on' : ''}" data-action="select" data-id="${c.id}">
+      <span class="ci-title">${esc(c.title)}</span>
+      <span class="ci-meta">${esc(c.stage)}${c.critical ? '<span class="dot red" title="Needs action"></span>' : c.warnings ? '<span class="dot amber" title="Worth a look"></span>' : ''}</span>
+      <span class="ci-ready">Paperwork ${c.readiness}% ready</span>
+    </button>`).join('');
+  const mode = state.meta?.ai_mode;
+  $('#aimode').innerHTML = mode === 'claude'
+    ? 'Claude is reading your documents and policy.'
+    : 'Offline mode: keyword matching only. Set ANTHROPIC_API_KEY and restart to let Claude read policies, scans and photos.';
+}
+
+function renderMain() {
+  const m = $('#main');
+  if (!state.ov) {
+    m.innerHTML = `<div class="empty"><h1>Get your health claim paid</h1>
+      <p>Claim Copilot tells you which documents the insurer needs, fills in the paperwork, watches the deadlines and writes the follow-up when the insurer goes quiet.</p>
+      <div class="row"><button class="btn" data-action="new">Start a claim</button><button class="btn ghost" data-action="demo">Try a demo claim</button></div>
+      <p class="note">The demo is a made-up appendectomy claim where the insurer has asked for the same papers three times.</p></div>`;
+    return;
+  }
+  const {claim, timeline} = state.ov;
+  const stageClass = ['settled', 'rejected'].includes(timeline.status) ? timeline.status : '';
+  m.innerHTML = `<div class="sheet">
+    <div class="head">
+      <div><h1>${esc(claim.title)}</h1>
+        <div class="sub"><span>${claim.claim_type === 'cashless' ? 'Cashless' : 'Reimbursement'} claim</span>
+          ${claim.insurer_name ? `<span>${esc(claim.insurer_name)}</span>` : ''}
+          ${claim.claim_number ? `<span>Claim no. ${esc(claim.claim_number)}</span>` : ''}
+          ${claim.policy_number ? `<span>Policy ${esc(claim.policy_number)}</span>` : ''}</div></div>
+      <div class="row"><span class="chip ${stageClass}">${esc(timeline.stage)}</span>
+        <button class="btn danger" data-action="delete">Delete</button></div>
+    </div>
+    <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${state.tab === k}" data-action="tab" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div id="tabbody">${({overview: tabOverview, documents: tabDocuments, policy: tabPolicy, form: tabForm, tracker: tabTracker, letters: tabLetters})[state.tab]()}</div>
+  </div>`;
+}
+
+function tabOverview() {
+  const {timeline: tl, readiness: r} = state.ov;
+  const ns = tl.next_step;
+  const nextHtml = ns.action === 'wait'
+    ? `<div class="next wait"><h2>Nothing to do right now</h2><div class="why">${esc(ns.why)}${tl.next_check ? ` Check again on ${fmtDate(tl.next_check)}.` : ''}</div></div>`
+    : `<div class="next"><h2>${esc(ns.label)}</h2><div class="why">${esc(ns.why)}</div>
+        ${ns.letter ? `<button class="btn" data-action="letter" data-kind="${ns.letter}">Draft this letter</button>`
+          : ns.action === 'complete_checklist' ? `<button class="btn" data-action="tab" data-tab="documents">Open the checklist</button>` : ''}</div>`;
+  const alerts = tl.alerts.filter(a => a.code !== 'not_submitted');
+  const s = tl.settlement;
+  let clock = '';
+  if (s) {
+    const elapsed = s.basis_days - s.days_left;
+    const scale = Math.max(s.basis_days, elapsed + 3);
+    const due = (s.basis_days / scale * 100).toFixed(2) + '%', el = (Math.min(elapsed, scale) / scale * 100).toFixed(2) + '%';
+    const over = s.days_left < 0;
+    clock = `<section class="block"><h2>Settlement clock</h2>
+      <div class="ruler-wrap"><div class="ruler" style="--n:${scale / 5};--due:${due};--elapsed:${el}">
+        <div class="fill"></div>${over ? '<div class="over"></div>' : ''}
+        <div class="duemark"></div><div class="flag ${elapsed / scale < 0.08 ? 'near-start' : ''}">Day ${elapsed}</div>
+        <div class="startlabel">${fmtDate(s.clock_start)}</div><div class="duelabel ${s.basis_days / scale > 0.8 ? 'end' : ''}">Due ${fmtDate(s.due_date)}</div></div></div>
+      <p>The insurer should settle within ${s.basis_days} days of the last document you gave them${s.investigation ? ' (45 days because they are investigating)' : ''}.
+        ${over ? `<b>That deadline passed ${s.days_overdue} days ago.</b>` : `${s.days_left} days left.`} ${esc(s.interest_note)}</p></section>`;
+  } else {
+    clock = `<section class="block"><h2>Settlement clock</h2><p>The clock starts when you log the day you sent the claim to the insurer.</p>
+      <button class="btn ghost" data-action="tab" data-tab="tracker">Log the submission</button></section>`;
+  }
+  const o = tl.ombudsman;
+  const omb = o ? `<section class="block"><h2>Insurance Ombudsman</h2><p>${o.eligible ? '<b>You can approach the Ombudsman now.</b> ' : ''}${esc(o.reason)}
+      ${o.eligible_from ? ` Eligible from ${fmtDate(o.eligible_from)}.` : ''} ${o.file_by ? `File by ${fmtDate(o.file_by)}.` : ''}</p></section>` : '';
+  const more = Math.max(0, r.blockers.length - 8);
+  return `${nextHtml}
+    ${alerts.length ? `<section class="block"><h2>What the copilot noticed</h2><ul class="alerts">${alerts.map(a => `<li class="alert ${a.level}"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></li>`).join('')}</ul></section>` : ''}
+    ${clock}${omb}
+    <section class="block"><h2>Is the paperwork ready?</h2>
+      <div class="ready"><div class="score">${r.score}<small>/100</small></div>
+        <div><b>${esc(r.label)}</b><div class="bar" aria-hidden="true"><i style="width:${r.score}%"></i></div>
+        <div class="small muted">${r.docs.done} of ${r.docs.total} required documents. ${r.form.filled} of ${r.form.total} required form fields.</div></div></div>
+      ${r.blockers.length ? `<ul class="blockers">${r.blockers.slice(0, 8).map(b => `<li>${esc(b)}</li>`).join('')}${more ? `<li>and ${more} more</li>` : ''}</ul>` : ''}
+      <p class="note">${esc(r.note)}</p></section>
+    <details class="note"><summary>Where the deadlines come from</summary><ul>${tl.sla_sources.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p>These are general rules. Your policy wording and newer circulars can differ, so check them for your case. This is guidance, not legal advice.</p></details>`;
+}
+
+function uploadBtn(type, label, cls = 'btn ghost') {
+  return `<label class="${cls} filebtn" style="display:inline-block;position:relative">${label}<input type="file" multiple data-change="upload" data-type="${type}" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv"></label>`;
+}
+
+function tabDocuments() {
+  const {checklist, documents, claim} = state.ov;
+  const flags = state.meta.flag_labels;
+  return `<section class="block"><h2>What the insurer needs</h2>
+    <p class="muted">Upload each paper once. The copilot reads it, files it under the right heading and checks it against your other documents.</p>
+    <div class="row" style="margin-bottom:.75rem">${Object.entries(flags).map(([k, l]) => `<label><input type="checkbox" data-change="flag" data-flag="${k}" ${claim.flags[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+    <ul class="list">${checklist.map(i => `<li><div class="main"><b>${esc(i.label)}</b>${i.required ? '' : ' <span class="muted small">(optional)</span>'}<div class="small muted">${esc(i.tip)}</div></div>
+      <span class="state ${i.uploaded ? 'ok' : i.required ? 'miss' : 'opt'}">${i.uploaded ? `Added${i.count > 1 ? ' (' + i.count + ')' : ''}` : i.required ? 'Missing' : 'Not added'}</span>
+      ${uploadBtn(i.key, i.uploaded ? 'Add another' : 'Upload')}</li>`).join('')}</ul></section>
+    <section class="block"><h2>Add any document</h2>
+      <div class="row"><select id="autoType" style="width:auto"><option value="auto">Detect the type for me</option>${state.meta.doc_types.map(t => `<option value="${t.key}">${esc(t.label)}</option>`).join('')}</select>
+      <label class="btn filebtn" style="position:relative">Choose files<input type="file" multiple data-change="upload" data-type="" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv"></label></div>
+      <p class="note">PDF, photo (PNG, JPG, WEBP) or text file, up to ${state.meta.max_upload_mb} MB each.</p>
+      ${documents.length ? `<ul class="list">${documents.map(d => `<li><div class="main"><a href="/api/claims/${claim.id}/documents/${d.id}/file" target="_blank" rel="noopener"><b>${esc(d.filename)}</b></a>
+        ${d.needs_ocr ? '<div class="issue">No readable text. Claude needs to be switched on to read scans and photos.</div>' : `<div class="small muted">${d.text_chars.toLocaleString('en-IN')} characters read</div>`}</div>
+        <select data-change="doctype" data-id="${d.id}" aria-label="Document type" style="width:auto;max-width:260px">${state.meta.doc_types.map(t => `<option value="${t.key}" ${t.key === d.doc_type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
+        <button class="btn danger" data-action="deldoc" data-id="${d.id}">Remove</button></li>`).join('')}</ul>` : ''}</section>`;
+}
+
+const VERDICT = {likely_covered: 'Likely covered', unclear: 'Unclear', likely_excluded: 'Likely excluded'};
+function tabPolicy() {
+  const {claim, coverage: c} = state.ov;
+  if (!claim.has_policy) return `<section class="block"><h2>Add your policy first</h2><p>Upload the policy schedule or wording (a PDF or text file) so the copilot can check limits, waiting periods and exclusions.</p>${uploadBtn('policy_copy', 'Upload policy', 'btn')}</section>`;
+  const list = (title, items, fn) => items && items.length ? `<section class="block"><h3>${title}</h3><ul>${items.map(fn).join('')}</ul></section>` : '';
+  const cl = x => x.clause ? ` <span class="muted small">(${esc(x.clause)})</span>` : '';
+  const has = c && c.verdict;
+  return `<section class="block"><h2>Will my policy cover this?</h2>
+    <p class="muted">Using ${esc(claim.policy_chars.toLocaleString('en-IN'))} characters from your policy. Only the policy text is used. Nobody can promise how the insurer will decide.</p>
+    <button class="btn" data-action="coverage">${has ? 'Check again' : 'Check my coverage'}</button></section>
+    ${has ? `<section class="block"><div class="verdict ${c.verdict}">${VERDICT[c.verdict]}</div> <span class="muted">confidence: ${esc(c.confidence)}</span>
+      <p>${esc(c.summary)}</p>
+      <div class="facts"><p><b>Sum insured:</b> ${esc(c.sum_insured)}</p><p><b>Co-pay or deductible:</b> ${esc(c.co_pay_or_deductible)}</p></div>
+      ${list('Limits to know about', c.key_limits, x => `<li><b>${esc(x.item)}:</b> ${esc(x.limit)}${cl(x)}</li>`)}
+      ${list('Waiting periods', c.waiting_periods, x => `<li><b>${esc(x.item)}:</b> ${esc(x.detail || '')}${cl(x)}</li>`)}
+      ${list('Exclusions that may apply', c.exclusions_that_may_apply, x => `<li><b>${esc(x.item)}:</b> ${esc(x.why || '')}${x.clause ? `<div class="small muted">${esc(x.clause)}</div>` : ''}</li>`)}
+      ${list('Deadlines in the policy', c.claim_deadlines, x => `<li><b>${esc(x.what)}:</b> ${esc(x.deadline)}${cl(x)}</li>`)}
+      ${list('Extra documents the policy mentions', c.extra_documents_policy_asks_for, x => `<li>${esc(x)}</li>`)}
+      ${list('Tell the copilot', c.questions_for_user, x => `<li>${esc(x)}</li>`)}
+      <p class="note">${c.mode === 'claude' ? 'Read by Claude.' : 'Offline keyword scan: it lists relevant passages but cannot judge your case.'} Generated ${fmtDate(c.generated_at)}.</p></section>` : ''}
+    <section class="block"><h2>Ask about your policy</h2>
+      <form class="row" data-submit="ask"><input type="text" name="q" style="flex:1;min-width:240px" placeholder="Is room rent capped? Is a hernia covered?" required><button class="btn" type="submit">Ask</button></form>
+      ${state.ask ? `<div class="answer" style="margin-top:.75rem">${esc(state.ask.answer)}</div>` : ''}</section>`;
+}
+
+function tabForm() {
+  const {form, form_issues: issues, required_form_keys: req} = state.ov;
+  const groups = {};
+  state.meta.form_fields.forEach(f => (groups[f.group] ||= []).push(f));
+  const bad = Object.fromEntries(issues.map(i => [i.field, i.message]));
+  const label = k => (state.meta.form_fields.find(f => f.key === k) || {}).label || k;
+  const mm = form.mismatches.map(m => `<div class="mm ${m.severity}"><b>${esc(label(m.field))} differs between documents</b>
+      <ul>${m.values.map(v => `<li>${esc(v.value)} <span class="muted">in ${esc(v.source)}</span></li>`).join('')}</ul>
+      <div class="small">${esc(m.note || '')}</div>
+      <button class="btn ghost" style="margin-top:.4rem" data-action="resolve" data-field="${m.field}">I checked, this is fine</button></div>`).join('');
+  return `<section class="block"><h2>Claim form details</h2>
+    <p class="muted">Filled from your documents. Check every value against the originals before you sign anything.</p>
+    <div class="row"><button class="btn" data-action="autofill">Fill from my documents</button>
+      <a class="btn ghost" style="text-decoration:none" href="/api/claims/${state.id}/datasheet" target="_blank" rel="noopener">Open printable data sheet</a>
+      <label class="btn ghost filebtn" style="position:relative">Fill my insurer's PDF form<input type="file" accept=".pdf" data-change="fillpdf"></label></div>
+    ${form.notes ? `<p class="note">${esc(form.notes)}</p>` : ''}
+    ${form.mode ? `<p class="note">${form.mode === 'claude' ? 'Read by Claude.' : 'Offline mode: pattern matching on labels such as "Patient Name:". Scans and photos are not read.'}</p>` : ''}</section>
+    ${mm ? `<section class="block"><h2>Check these first</h2>${mm}</section>` : ''}
+    <form id="formFields" data-submit="saveform">${Object.entries(groups).map(([g, fs]) => `<section class="block"><h3>${esc(g)}</h3><div class="fields">${fs.map(f => `
+      <label class="f"><span>${esc(f.label)}${req.includes(f.key) ? ' <span class="req">(required)</span>' : ''}</span>
+        <input type="text" name="${f.key}" value="${esc(form.fields[f.key] || '')}" class="${bad[f.key] ? 'bad' : ''}" placeholder="${/date|dob/i.test(f.key) ? 'DD/MM/YYYY' : ''}">
+        ${bad[f.key] ? `<span class="issue">${esc(bad[f.key])}</span>` : ''}</label>`).join('')}</div></section>`).join('')}
+      <div class="row" style="margin-top:1.25rem"><button class="btn" type="submit">Save details</button></div></form>`;
+}
+
+const KIND_CLASS = {user_reply: 'you', followup_sent: 'you', grievance_filed: 'you', ombudsman_filed: 'you', submitted: 'you', rejected: 'bad'};
+function tabTracker() {
+  const {events} = state.ov;
+  const label = k => (state.meta.event_kinds.find(e => e.key === k) || {}).label || k;
+  return `<section class="block"><h2>Log what happened</h2>
+    <p class="muted">Every date you record here drives the deadlines and the warnings.</p>
+    <form data-submit="event" class="fields" style="align-items:end">
+      <label class="f">What happened<select name="kind" data-change="kindhint">${state.meta.event_kinds.map(k => `<option value="${k.key}" ${k.key === (events.length ? 'insurer_ack' : 'submitted') ? 'selected' : ''}>${esc(k.label)}</option>`).join('')}</select></label>
+      <label class="f">On which day<input type="date" name="occurred_at" value="${todayISO()}" max="${todayISO()}" required></label>
+      <label class="f" id="cnWrap">Claim number<input type="text" name="claim_number" placeholder="If they gave you one"></label>
+      <label class="f" style="grid-column:1/-1">Details<input type="text" name="note" placeholder="For a query, what did they ask for?"></label>
+      <div><button class="btn" type="submit">Add to timeline</button></div></form></section>
+    <section class="block"><h2>Timeline</h2>${events.length ? `<ol class="tl">${events.map(e => `<li class="${KIND_CLASS[e.kind] || ''}">
+      <div class="when">${fmtDate(e.occurred_at)}</div><b>${esc(label(e.kind))}</b>${e.note ? `<div>${esc(e.note)}</div>` : ''}
+      <button class="btn danger" style="padding:.05rem .5rem;font-size:.8125rem;margin-top:.3rem" data-action="delevent" data-id="${e.id}">Remove</button></li>`).join('')}</ol>` : '<p class="muted">Nothing yet. Start with the day you sent the claim to the insurer.</p>'}</section>`;
+}
+
+function tabLetters() {
+  const sug = state.ov.timeline.next_step?.letter;
+  const L = state.letter;
+  return `<section class="block"><h2>Letters</h2>
+    <p class="muted">Pick a letter. It is written from the facts already on this claim, with [square brackets] where you need to add something.</p>
+    <div class="row">${state.meta.letter_kinds.map(k => `<button class="btn ${k.key === (L ? L.kind : state.letterKind) ? '' : 'ghost'}" data-action="letter" data-kind="${k.key}">${esc(k.label)}${k.key === sug ? ' (suggested)' : ''}</button>`).join('')}</div>
+    <label style="display:block;margin-top:.6rem"><input type="checkbox" id="polish" ${state.meta.ai_mode === 'claude' ? '' : 'disabled'}> Polish the wording with Claude ${state.meta.ai_mode === 'claude' ? '' : '(needs an API key)'}</label></section>
+    ${L ? `<section class="block"><h3>To: ${esc(L.to)}</h3><p class="muted">Subject: ${esc(L.subject)}</p>
+      <textarea id="letterBody" aria-label="Letter text">${esc(L.body)}</textarea>
+      ${L.placeholders.length ? `<p class="issue">Fill in before sending: ${L.placeholders.map(esc).join(', ')}</p>` : ''}
+      ${L.polish_note ? `<p class="note">${esc(L.polish_note)}</p>` : ''}
+      <div class="row"><button class="btn" data-action="copy">Copy letter</button>
+        ${L.to_email ? `<button class="btn ghost" data-action="mail">Open in my email app</button>` : ''}
+        <button class="btn ghost" data-action="download">Download as text</button></div></section>` : ''}`;
+}
+
+/* ---------------------------------------------------------------- actions */
+const actions = {
+  select: el => run(() => selectClaim(+el.dataset.id, 'overview')),
+  tab: el => { state.tab = el.dataset.tab; renderMain(); window.scrollTo({top: 0}); },
+  new: () => { $('#newForm').reset(); $('#newDialog').showModal(); },
+  closeNew: () => $('#newDialog').close(),
+  demo: () => run(async () => { const ov = await api('/api/demo', {method: 'POST'}); state.id = ov.claim.id; state.tab = 'overview'; state.ov = ov; await loadClaims(); renderMain(); toast('Demo claim created.'); }),
+  delete: () => { if (confirm('Delete this claim and its uploaded documents? This cannot be undone.')) run(async () => { await api(`/api/claims/${state.id}`, {method: 'DELETE'}); state.id = null; state.ov = null; await loadClaims(); if (state.claims.length) await selectClaim(state.claims[0].id); else renderMain(); }); },
+  deldoc: el => run(async () => setOverview(await api(`/api/claims/${state.id}/documents/${el.dataset.id}`, {method: 'DELETE'}))),
+  delevent: el => run(async () => setOverview(await api(`/api/claims/${state.id}/events/${el.dataset.id}`, {method: 'DELETE'}))),
+  coverage: () => run(async () => { state.ov.coverage = await api(`/api/claims/${state.id}/coverage`, {method: 'POST'}); renderMain(); }),
+  autofill: () => run(async () => { setOverview(await api(`/api/claims/${state.id}/autofill`, {method: 'POST', body: {overwrite: false}})); toast('Form filled from your documents. Please check each value.'); }),
+  resolve: el => run(async () => setOverview(await api(`/api/claims/${state.id}/form`, {method: 'PUT', body: {fields: {}, resolve: [el.dataset.field]}}))),
+  letter: el => run(async () => {
+    state.letterKind = el.dataset.kind; state.tab = 'letters';
+    const polish = !!$('#polish')?.checked;
+    state.letter = await api(`/api/claims/${state.id}/letters`, {method: 'POST', body: {kind: el.dataset.kind, polish}});
+    renderMain();
+  }),
+  copy: () => { const t = $('#letterBody').value; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Letter copied.'), () => { $('#letterBody').select(); toast('Press Ctrl+C to copy.'); }); },
+  mail: () => { const L = state.letter; location.href = `mailto:${encodeURIComponent(L.to_email)}?subject=${encodeURIComponent(L.subject)}&body=${encodeURIComponent($('#letterBody').value)}`; },
+  download: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('#letterBody').value], {type: 'text/plain'})); a.download = `${state.letter.kind}-letter.txt`; a.click(); URL.revokeObjectURL(a.href); },
+};
+
+document.addEventListener('click', e => { const el = e.target.closest('[data-action]'); if (el && actions[el.dataset.action]) actions[el.dataset.action](el, e); });
+
+document.addEventListener('submit', e => {
+  const kind = e.target.dataset.submit; if (!kind) return;
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  if (kind === 'ask') run(async () => { state.ask = await api(`/api/claims/${state.id}/ask`, {method: 'POST', body: {question: fd.get('q')}}); renderMain(); });
+  if (kind === 'saveform') run(async () => { await setOverview(await api(`/api/claims/${state.id}/form`, {method: 'PUT', body: {fields: Object.fromEntries(fd.entries())}})); toast('Details saved.'); });
+  if (kind === 'event') run(async () => { await setOverview(await api(`/api/claims/${state.id}/events`, {method: 'POST', body: {kind: fd.get('kind'), occurred_at: fd.get('occurred_at'), note: fd.get('note'), claim_number: fd.get('claim_number') || null}})); toast('Added to the timeline.'); });
+});
+
+document.addEventListener('change', e => {
+  const t = e.target, kind = t.dataset.change; if (!kind) return;
+  if (kind === 'upload') run(async () => {
+    const type = t.dataset.type || $('#autoType')?.value || 'auto';
+    for (const file of t.files) {
+      const form = new FormData(); form.append('file', file); form.append('doc_type', type);
+      const res = await api(`/api/claims/${state.id}/documents`, {method: 'POST', form});
+      state.ov = res.overview;
+      toast(res.warning || `${file.name} added as ${res.document.type_label}${res.auto_typed ? ' (detected)' : ''}.`, !!res.warning);
+    }
+    await loadClaims(); renderMain();
+  });
+  if (kind === 'doctype') run(async () => setOverview(await api(`/api/claims/${state.id}/documents/${t.dataset.id}`, {method: 'PATCH', body: {doc_type: t.value}})));
+  if (kind === 'flag') run(async () => { const flags = {...state.ov.claim.flags, [t.dataset.flag]: t.checked}; setOverview(await api(`/api/claims/${state.id}`, {method: 'PATCH', body: {flags}})); });
+  if (kind === 'kindhint') { $('#cnWrap').style.display = ['submitted', 'insurer_ack'].includes(t.value) ? '' : 'none'; }
+  if (kind === 'fillpdf') run(async () => {
+    const form = new FormData(); form.append('file', t.files[0]);
+    const res = await api(`/api/claims/${state.id}/fill-pdf`, {method: 'POST', form, raw: true});
+    const report = JSON.parse(res.headers.get('X-Fill-Report') || '{}');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await res.blob()); a.download = t.files[0].name.replace(/\.pdf$/i, '') + '-filled.pdf'; a.click(); URL.revokeObjectURL(a.href);
+    toast(`Filled ${report.filled?.length || 0} fields. ${report.unmapped?.length || 0} left blank for you. Check it before you sign.`);
+  });
+});
+
+$('#newForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  fd.amount_claimed = +fd.amount_claimed || 0;
+  run(async () => { const ov = await api('/api/claims', {method: 'POST', body: fd}); $('#newDialog').close(); state.id = ov.claim.id; state.ov = ov; state.tab = 'documents'; await loadClaims(); renderMain(); });
+});
+
+/* ---------------------------------------------------------------- start */
+(async () => {
+  try {
+    state.meta = await api('/api/meta');
+    await loadClaims();
+    if (state.claims.length) await selectClaim(state.claims[0].id); else renderMain();
+  } catch (e) { $('#main').innerHTML = `<div class="empty"><h1>Could not reach the server</h1><p>${esc(e.message)}</p></div>`; }
+})();
+</script>
+</body>
+</html>
